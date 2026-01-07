@@ -1,12 +1,48 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Copy, Check, Bold, Italic, List } from "lucide-react";
 
 function App() {
   const editorRef = useRef<HTMLDivElement>(null);
   const [cleanHtml, setCleanHtml] = useState("");
   const [copied, setCopied] = useState(false);
-  const [removeLineBreaks, setRemoveLineBreaks] = useState(false);
-  const [replaceNonAscii, setReplaceNonAscii] = useState(false);
+
+  // Initialize from URL params, default to true
+  const getInitialValue = (param: string, defaultValue: boolean) => {
+    const params = new URLSearchParams(window.location.search);
+    const value = params.get(param);
+    return value !== null ? value === "true" : defaultValue;
+  };
+
+  const [removeLineBreaks, setRemoveLineBreaks] = useState(() =>
+    getInitialValue("removeLineBreaks", true),
+  );
+  const [replaceNonAscii, setReplaceNonAscii] = useState(() =>
+    getInitialValue("replaceNonAscii", true),
+  );
+
+  // Sync checkbox state to URL (only save if false to keep URL clean)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    // Only add to URL if false (deviation from default)
+    if (removeLineBreaks === false) {
+      params.set("removeLineBreaks", "false");
+    } else {
+      params.delete("removeLineBreaks");
+    }
+
+    if (replaceNonAscii === false) {
+      params.set("replaceNonAscii", "false");
+    } else {
+      params.delete("replaceNonAscii");
+    }
+
+    const queryString = params.toString();
+    const newUrl = queryString
+      ? `${window.location.pathname}?${queryString}`
+      : window.location.pathname;
+    window.history.replaceState({}, "", newUrl);
+  }, [removeLineBreaks, replaceNonAscii]);
 
   const cleanWordHtml = (html: string) => {
     const parser = new DOMParser();
