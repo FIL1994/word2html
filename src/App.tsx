@@ -1,45 +1,73 @@
-import { useState, useRef } from 'react';
-import { Copy, Check, Bold, Italic, List } from 'lucide-react';
+import { useState, useRef } from "react";
+import { Copy, Check, Bold, Italic, List } from "lucide-react";
 
 function App() {
   const editorRef = useRef<HTMLDivElement>(null);
-  const [cleanHtml, setCleanHtml] = useState('');
+  const [cleanHtml, setCleanHtml] = useState("");
   const [copied, setCopied] = useState(false);
   const [removeLineBreaks, setRemoveLineBreaks] = useState(false);
   const [replaceNonAscii, setReplaceNonAscii] = useState(false);
 
   const cleanWordHtml = (html: string) => {
     const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
+    const doc = parser.parseFromString(html, "text/html");
 
     const processNode = (node: Node): string => {
       if (node.nodeType === Node.TEXT_NODE) {
-        return node.textContent || '';
+        return node.textContent || "";
       }
 
       if (node.nodeType === Node.ELEMENT_NODE) {
         const element = node as HTMLElement;
         let tagName = element.tagName.toLowerCase();
         const children = Array.from(element.childNodes)
-          .map(child => processNode(child))
-          .join('');
+          .map((child) => processNode(child))
+          .join("");
 
-        if (tagName === 'b') tagName = 'strong';
-        if (tagName === 'i') tagName = 'em';
+        if (tagName === "b") tagName = "strong";
+        if (tagName === "i") tagName = "em";
 
-        const semanticTags = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'strong', 'em', 'u', 'a', 'blockquote', 'pre', 'code', 'br', 'hr', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'div', 'span'];
+        const semanticTags = [
+          "p",
+          "h1",
+          "h2",
+          "h3",
+          "h4",
+          "h5",
+          "h6",
+          "ul",
+          "ol",
+          "li",
+          "strong",
+          "em",
+          "u",
+          "a",
+          "blockquote",
+          "pre",
+          "code",
+          "br",
+          "hr",
+          "table",
+          "thead",
+          "tbody",
+          "tr",
+          "td",
+          "th",
+          "div",
+          "span",
+        ];
 
         if (semanticTags.includes(tagName)) {
-          if (tagName === 'a' && element.hasAttribute('href')) {
-            return `<${tagName} href="${element.getAttribute('href')}">${children}</${tagName}>`;
+          if (tagName === "a" && element.hasAttribute("href")) {
+            return `<${tagName} href="${element.getAttribute("href")}">${children}</${tagName}>`;
           }
-          if (tagName === 'br' || tagName === 'hr') {
-            if (tagName === 'br' && removeLineBreaks) {
-              return ' ';
+          if (tagName === "br" || tagName === "hr") {
+            if (tagName === "br" && removeLineBreaks) {
+              return " ";
             }
             return `<${tagName}>`;
           }
-          if (tagName === 'div' || tagName === 'span') {
+          if (tagName === "div" || tagName === "span") {
             return children;
           }
           return `<${tagName}>${children}</${tagName}>`;
@@ -48,14 +76,14 @@ function App() {
         return children;
       }
 
-      return '';
+      return "";
     };
 
     let cleaned = processNode(doc.body);
 
     cleaned = cleaned
-      .replace(/\n\s*\n/g, '\n')
-      .replace(/>\s+</g, '>\n<')
+      .replace(/\n\s*\n/g, "\n")
+      .replace(/>\s+</g, ">\n<")
       .trim();
 
     if (replaceNonAscii) {
@@ -98,21 +126,21 @@ function App() {
           <div className="bg-white rounded-lg shadow-md p-6 flex flex-col h-[calc(100vh-16rem)]">
             <div className="flex gap-2 mb-4">
               <button
-                onClick={() => applyFormat('bold')}
+                onClick={() => applyFormat("bold")}
                 className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-600 hover:text-slate-900"
                 title="Bold (Ctrl+B)"
               >
                 <Bold size={20} />
               </button>
               <button
-                onClick={() => applyFormat('italic')}
+                onClick={() => applyFormat("italic")}
                 className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-600 hover:text-slate-900"
                 title="Italic (Ctrl+I)"
               >
                 <Italic size={20} />
               </button>
               <button
-                onClick={() => applyFormat('insertUnorderedList')}
+                onClick={() => applyFormat("insertUnorderedList")}
                 className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-600 hover:text-slate-900"
                 title="Bullet List"
               >
@@ -201,7 +229,9 @@ function App() {
               <li>• Code blocks (pre, code)</li>
             </ul>
           </div>
-          <p className="mt-4 text-sm text-slate-500">All CSS styles, classes, IDs, and non-semantic wrapper tags are removed.</p>
+          <p className="mt-4 text-sm text-slate-500">
+            All CSS styles, classes, IDs, and non-semantic wrapper tags are removed.
+          </p>
         </div>
       </div>
     </div>
