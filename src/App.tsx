@@ -5,6 +5,8 @@ function App() {
   const editorRef = useRef<HTMLDivElement>(null);
   const [cleanHtml, setCleanHtml] = useState('');
   const [copied, setCopied] = useState(false);
+  const [removeLineBreaks, setRemoveLineBreaks] = useState(false);
+  const [replaceNonAscii, setReplaceNonAscii] = useState(false);
 
   const cleanWordHtml = (html: string) => {
     const parser = new DOMParser();
@@ -32,6 +34,9 @@ function App() {
             return `<${tagName} href="${element.getAttribute('href')}">${children}</${tagName}>`;
           }
           if (tagName === 'br' || tagName === 'hr') {
+            if (tagName === 'br' && removeLineBreaks) {
+              return ' ';
+            }
             return `<${tagName}>`;
           }
           if (tagName === 'div' || tagName === 'span') {
@@ -46,11 +51,20 @@ function App() {
       return '';
     };
 
-    const cleaned = processNode(doc.body);
-    return cleaned
+    let cleaned = processNode(doc.body);
+
+    cleaned = cleaned
       .replace(/\n\s*\n/g, '\n')
       .replace(/>\s+</g, '>\n<')
       .trim();
+
+    if (replaceNonAscii) {
+      cleaned = cleaned.replace(/[^\x00-\x7F]/g, (char) => {
+        return `&#${char.charCodeAt(0)};`;
+      });
+    }
+
+    return cleaned;
   };
 
   const applyFormat = (command: string) => {
@@ -111,6 +125,26 @@ function App() {
               suppressContentEditableWarning
               className="flex-1 p-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent focus-visible:outline-none overflow-auto text-base leading-relaxed"
             />
+            <div className="mt-4 space-y-2">
+              <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={removeLineBreaks}
+                  onChange={(e) => setRemoveLineBreaks(e.target.checked)}
+                  className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                />
+                Remove line breaks (br tags)
+              </label>
+              <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={replaceNonAscii}
+                  onChange={(e) => setReplaceNonAscii(e.target.checked)}
+                  className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                />
+                Replace non-ASCII with HTML entities
+              </label>
+            </div>
             <button
               onClick={handleConvert}
               className="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
