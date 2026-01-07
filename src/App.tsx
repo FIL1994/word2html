@@ -1,12 +1,16 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Copy, Check, Bold, Italic, List } from "lucide-react";
 // import { prettyPrintHtml } from "./prettyPrintHtml";
 
 function App() {
   const editorRef = useRef<HTMLDivElement>(null);
+  const [rawHtml, setRawHtml] = useState("");
   const [cleanHtml, setCleanHtml] = useState("");
   const [copied, setCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState<"html" | "preview">("html");
+  const [activeTab, setActiveTab] = useState<"html" | "preview" | "raw">("html");
+
+  // Check for debug mode
+  const debugMode = useMemo(() => new URLSearchParams(window.location.search).has("debug"), []);
 
   // Initialize from URL params, default to true
   const getInitialValue = (param: string, defaultValue: boolean) => {
@@ -49,6 +53,7 @@ function App() {
   const cleanWordHtml = (html: string) => {
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, "text/html");
+    setRawHtml(html);
 
     const processNode = (node: Node): string => {
       if (node.nodeType === Node.TEXT_NODE) {
@@ -164,7 +169,7 @@ function App() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-slate-800 mb-2">Word to Clean HTML</h1>
+          <h1 className="text-4xl font-bold text-slate-800 mb-2">Word to HTML</h1>
           <p className="text-slate-600">Type or paste your content and get clean, semantic HTML</p>
         </div>
 
@@ -175,6 +180,7 @@ function App() {
                 onClick={() => applyFormat("bold")}
                 className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-600 hover:text-slate-900"
                 title="Bold (Ctrl+B)"
+                aria-label="Bold"
               >
                 <Bold size={20} />
               </button>
@@ -182,6 +188,7 @@ function App() {
                 onClick={() => applyFormat("italic")}
                 className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-600 hover:text-slate-900"
                 title="Italic (Ctrl+I)"
+                aria-label="Italic"
               >
                 <Italic size={20} />
               </button>
@@ -189,6 +196,7 @@ function App() {
                 onClick={() => applyFormat("insertUnorderedList")}
                 className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-600 hover:text-slate-900"
                 title="Bullet List"
+                aria-label="Bullet List"
               >
                 <List size={20} />
               </button>
@@ -199,6 +207,8 @@ function App() {
               suppressContentEditableWarning
               onPaste={handlePaste}
               className="flex-1 p-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent focus-visible:outline-none overflow-auto text-base leading-relaxed mb-4"
+              role="textbox"
+              aria-label="Content editor"
             />
             <div className="sticky bottom-0 bg-white pt-4 border-t border-slate-200 -mx-6 px-6 -mb-6 pb-6">
               <div className="space-y-2 mb-4">
@@ -252,6 +262,18 @@ function App() {
               >
                 Preview
               </button>
+              {debugMode && (
+                <button
+                  onClick={() => setActiveTab("raw")}
+                  className={`px-4 py-2 font-medium transition-colors ${
+                    activeTab === "raw"
+                      ? "text-blue-600 border-b-2 border-blue-600"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Raw HTML
+                </button>
+              )}
             </div>
             {activeTab === "html" ? (
               <textarea
@@ -259,11 +281,23 @@ function App() {
                 readOnly
                 placeholder="Clean HTML will appear here..."
                 className="flex-1 p-4 border border-slate-300 rounded-lg bg-slate-50 resize-none font-mono text-sm mb-4 overflow-auto"
+                spellCheck={false}
+                aria-label="HTML Output"
               />
-            ) : (
+            ) : activeTab === "preview" ? (
               <div
                 dangerouslySetInnerHTML={{ __html: cleanHtml }}
                 className="flex-1 p-4 border border-slate-300 rounded-lg bg-white overflow-auto text-base leading-relaxed mb-4"
+                aria-label="HTML Preview"
+              />
+            ) : (
+              <textarea
+                value={rawHtml}
+                readOnly
+                placeholder="Raw HTML will appear here..."
+                className="flex-1 p-4 border border-slate-300 rounded-lg bg-slate-50 resize-none font-mono text-sm mb-4 overflow-auto"
+                spellCheck={false}
+                aria-label="Raw HTML Output"
               />
             )}
             <div className="sticky bottom-0 bg-white pt-4 border-t border-slate-200 -mx-6 px-6 -mb-6 pb-6">
