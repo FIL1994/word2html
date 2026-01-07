@@ -7,6 +7,9 @@ function App() {
   const [cleanHtml, setCleanHtml] = useState("");
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<"html" | "preview">("html");
+  const [currentBlockFormat, setCurrentBlockFormat] = useState("p");
+  const [isBold, setIsBold] = useState(false);
+  const [isItalic, setIsItalic] = useState(false);
 
   // Initialize from URL params, default to true
   const getInitialValue = (param: string, defaultValue: boolean) => {
@@ -138,6 +141,71 @@ function App() {
     editorRef.current?.focus();
   };
 
+  const applyBlockFormat = (tag: string) => {
+    document.execCommand("formatBlock", false, `<${tag}>`);
+    setCurrentBlockFormat(tag);
+    editorRef.current?.focus();
+  };
+
+  const updateFormatState = () => {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return;
+
+    let node = selection.anchorNode;
+    if (!node) return;
+
+    // Track formatting states
+    let foundBold = false;
+    let foundItalic = false;
+    let foundBlockFormat = false;
+
+    // Traverse up to find block element and inline formatting
+    let currentNode: Node | null = node;
+    while (currentNode && currentNode !== editorRef.current) {
+      if (currentNode.nodeType === Node.ELEMENT_NODE) {
+        const element = currentNode as HTMLElement;
+        const tagName = element.tagName.toLowerCase();
+
+        // Check for block format
+        if (!foundBlockFormat && ["p", "h1", "h2", "h3", "h4", "h5", "h6"].includes(tagName)) {
+          setCurrentBlockFormat(tagName);
+          foundBlockFormat = true;
+        }
+
+        // Check for bold (tags)
+        if (tagName === "strong" || tagName === "b") {
+          foundBold = true;
+        }
+
+        // Check for bold (inline styles)
+        if (!foundBold && element.style.fontWeight) {
+          const fontWeight = element.style.fontWeight;
+          if (fontWeight === "bold" || fontWeight === "bolder" || parseInt(fontWeight) >= 700) {
+            foundBold = true;
+          }
+        }
+
+        // Check for italic (tags)
+        if (tagName === "em" || tagName === "i") {
+          foundItalic = true;
+        }
+
+        // Check for italic (inline styles)
+        if (!foundItalic && element.style.fontStyle === "italic") {
+          foundItalic = true;
+        }
+      }
+      currentNode = currentNode.parentNode;
+    }
+
+    // Update states
+    if (!foundBlockFormat) {
+      setCurrentBlockFormat("p");
+    }
+    setIsBold(foundBold);
+    setIsItalic(foundItalic);
+  };
+
   const handleConvert = async () => {
     if (editorRef.current) {
       const html = editorRef.current.innerHTML;
@@ -153,7 +221,7 @@ function App() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handlePaste = () => {
+  const handlePaste = (_ev: React.ClipboardEvent) => {
     // Trigger conversion after paste completes
     requestAnimationFrame(() => {
       handleConvert();
@@ -171,16 +239,38 @@ function App() {
         <div className="grid md:grid-cols-2 gap-6">
           <div className="bg-white rounded-lg shadow-md p-6 flex flex-col h-[calc(100vh-16rem)]">
             <div className="flex gap-2 mb-4">
+              <select
+                onChange={(e) => applyBlockFormat(e.target.value)}
+                value={currentBlockFormat}
+                className="px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 hover:border-slate-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent focus-visible:outline-none bg-white"
+              >
+                <option value="p">Paragraph</option>
+                <option value="h1">Heading 1</option>
+                <option value="h2">Heading 2</option>
+                <option value="h3">Heading 3</option>
+                <option value="h4">Heading 4</option>
+                <option value="h5">Heading 5</option>
+                <option value="h6">Heading 6</option>
+              </select>
+              <div className="border-l border-slate-300 mx-1"></div>
               <button
                 onClick={() => applyFormat("bold")}
-                className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-600 hover:text-slate-900"
+                className={`p-2 rounded-lg transition-colors ${
+                  isBold
+                    ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
+                    : "hover:bg-slate-100 text-slate-600 hover:text-slate-900"
+                }`}
                 title="Bold (Ctrl+B)"
               >
                 <Bold size={20} />
               </button>
               <button
                 onClick={() => applyFormat("italic")}
-                className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-600 hover:text-slate-900"
+                className={`p-2 rounded-lg transition-colors ${
+                  isItalic
+                    ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
+                    : "hover:bg-slate-100 text-slate-600 hover:text-slate-900"
+                }`}
                 title="Italic (Ctrl+I)"
               >
                 <Italic size={20} />
@@ -198,6 +288,8 @@ function App() {
               contentEditable
               suppressContentEditableWarning
               onPaste={handlePaste}
+              onKeyUp={updateFormatState}
+              onClick={updateFormatState}
               className="flex-1 p-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent focus-visible:outline-none overflow-auto text-base leading-relaxed mb-4"
             />
             <div className="sticky bottom-0 bg-white pt-4 border-t border-slate-200 -mx-6 px-6 -mb-6 pb-6">
