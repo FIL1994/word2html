@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Copy, Check, Bold, Italic, List } from "lucide-react";
-// import { format } from "oxfmt";
+// import { prettyPrintHtml } from "./prettyPrintHtml";
 
 function App() {
   const editorRef = useRef<HTMLDivElement>(null);
@@ -138,10 +138,11 @@ function App() {
     editorRef.current?.focus();
   };
 
-  const handleConvert = () => {
+  const handleConvert = async () => {
     if (editorRef.current) {
       const html = editorRef.current.innerHTML;
       const cleaned = cleanWordHtml(html);
+      // const formatted = await prettyPrintHtml(cleaned);
       setCleanHtml(cleaned);
     }
   };
