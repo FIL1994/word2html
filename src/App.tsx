@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import { Copy, Check, Bold, Italic, List } from "lucide-react";
+// import { format } from "oxfmt";
 
 function App() {
   const editorRef = useRef<HTMLDivElement>(null);
   const [cleanHtml, setCleanHtml] = useState("");
   const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState<"html" | "preview">("html");
 
   // Initialize from URL params, default to true
   const getInitialValue = (param: string, defaultValue: boolean) => {
@@ -228,12 +230,41 @@ function App() {
           </div>
 
           <div className="bg-white rounded-lg shadow-md p-6 flex flex-col h-[calc(100vh-16rem)]">
-            <textarea
-              value={cleanHtml}
-              readOnly
-              placeholder="Clean HTML will appear here..."
-              className="flex-1 p-4 border border-slate-300 rounded-lg bg-slate-50 resize-none font-mono text-sm mb-4 overflow-auto"
-            />
+            <div className="flex gap-2 mb-4 border-b border-slate-200">
+              <button
+                onClick={() => setActiveTab("html")}
+                className={`px-4 py-2 font-medium transition-colors ${
+                  activeTab === "html"
+                    ? "text-blue-600 border-b-2 border-blue-600"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                HTML
+              </button>
+              <button
+                onClick={() => setActiveTab("preview")}
+                className={`px-4 py-2 font-medium transition-colors ${
+                  activeTab === "preview"
+                    ? "text-blue-600 border-b-2 border-blue-600"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Preview
+              </button>
+            </div>
+            {activeTab === "html" ? (
+              <textarea
+                value={cleanHtml}
+                readOnly
+                placeholder="Clean HTML will appear here..."
+                className="flex-1 p-4 border border-slate-300 rounded-lg bg-slate-50 resize-none font-mono text-sm mb-4 overflow-auto"
+              />
+            ) : (
+              <div
+                dangerouslySetInnerHTML={{ __html: cleanHtml }}
+                className="flex-1 p-4 border border-slate-300 rounded-lg bg-white overflow-auto text-base leading-relaxed mb-4"
+              />
+            )}
             <div className="sticky bottom-0 bg-white pt-4 border-t border-slate-200 -mx-6 px-6 -mb-6 pb-6">
               {cleanHtml && (
                 <button
