@@ -150,6 +150,13 @@ function App() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handlePaste = () => {
+    // Trigger conversion after paste completes
+    requestAnimationFrame(() => {
+      handleConvert();
+    });
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
       <div className="max-w-6xl mx-auto">
@@ -187,6 +194,7 @@ function App() {
               ref={editorRef}
               contentEditable
               suppressContentEditableWarning
+              onPaste={handlePaste}
               className="flex-1 p-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent focus-visible:outline-none overflow-auto text-base leading-relaxed mb-4"
             />
             <div className="sticky bottom-0 bg-white pt-4 border-t border-slate-200 -mx-6 px-6 -mb-6 pb-6">
