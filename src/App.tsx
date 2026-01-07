@@ -95,7 +95,7 @@ function App() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-lg shadow-md p-6 flex flex-col">
+          <div className="bg-white rounded-lg shadow-md p-6 flex flex-col h-[calc(100vh-16rem)]">
             <div className="flex gap-2 mb-4">
               <button
                 onClick={() => applyFormat('bold')}
@@ -123,61 +123,65 @@ function App() {
               ref={editorRef}
               contentEditable
               suppressContentEditableWarning
-              className="flex-1 p-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent focus-visible:outline-none overflow-auto text-base leading-relaxed"
+              className="flex-1 p-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent focus-visible:outline-none overflow-auto text-base leading-relaxed mb-4"
             />
-            <div className="mt-4 space-y-2">
-              <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={removeLineBreaks}
-                  onChange={(e) => setRemoveLineBreaks(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                />
-                Remove line breaks (br tags)
-              </label>
-              <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={replaceNonAscii}
-                  onChange={(e) => setReplaceNonAscii(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                />
-                Replace non-ASCII with HTML entities
-              </label>
+            <div className="sticky bottom-0 bg-white pt-4 border-t border-slate-200 -mx-6 px-6 -mb-6 pb-6">
+              <div className="space-y-2 mb-4">
+                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={removeLineBreaks}
+                    onChange={(e) => setRemoveLineBreaks(e.target.checked)}
+                    className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                  />
+                  Remove line breaks (br tags)
+                </label>
+                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={replaceNonAscii}
+                    onChange={(e) => setReplaceNonAscii(e.target.checked)}
+                    className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                  />
+                  Replace non-ASCII with HTML entities
+                </label>
+              </div>
+              <button
+                onClick={handleConvert}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
+              >
+                Convert
+              </button>
             </div>
-            <button
-              onClick={handleConvert}
-              className="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
-            >
-              Convert
-            </button>
           </div>
 
-          <div className="bg-white rounded-lg shadow-md p-6 flex flex-col">
+          <div className="bg-white rounded-lg shadow-md p-6 flex flex-col h-[calc(100vh-16rem)]">
             <textarea
               value={cleanHtml}
               readOnly
               placeholder="Clean HTML will appear here..."
-              className="flex-1 p-4 border border-slate-300 rounded-lg bg-slate-50 resize-none font-mono text-sm mb-4"
+              className="flex-1 p-4 border border-slate-300 rounded-lg bg-slate-50 resize-none font-mono text-sm mb-4 overflow-auto"
             />
-            {cleanHtml && (
-              <button
-                onClick={handleCopy}
-                className="flex items-center justify-center gap-2 w-full bg-slate-600 hover:bg-slate-700 text-white px-4 py-3 rounded-lg font-medium transition-colors"
-              >
-                {copied ? (
-                  <>
-                    <Check size={18} />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy size={18} />
-                    Copy HTML
-                  </>
-                )}
-              </button>
-            )}
+            <div className="sticky bottom-0 bg-white pt-4 border-t border-slate-200 -mx-6 px-6 -mb-6 pb-6">
+              {cleanHtml && (
+                <button
+                  onClick={handleCopy}
+                  className="flex items-center justify-center gap-2 w-full bg-slate-600 hover:bg-slate-700 text-white px-4 py-3 rounded-lg font-medium transition-colors"
+                >
+                  {copied ? (
+                    <>
+                      <Check size={18} />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={18} />
+                      Copy HTML
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
