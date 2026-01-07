@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Copy, Check, Bold, Italic, List } from "lucide-react";
 // import { prettyPrintHtml } from "./prettyPrintHtml";
 
@@ -8,9 +8,6 @@ function App() {
   const [cleanHtml, setCleanHtml] = useState("");
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<"html" | "preview" | "raw">("html");
-
-  // Check for debug mode
-  const debugMode = useMemo(() => new URLSearchParams(window.location.search).has("debug"), []);
 
   // Initialize from URL params, default to true
   const getInitialValue = (param: string, defaultValue: boolean) => {
@@ -262,18 +259,16 @@ function App() {
               >
                 Preview
               </button>
-              {debugMode && (
-                <button
-                  onClick={() => setActiveTab("raw")}
-                  className={`px-4 py-2 font-medium transition-colors ${
-                    activeTab === "raw"
-                      ? "text-blue-600 border-b-2 border-blue-600"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  Raw HTML
-                </button>
-              )}
+              <button
+                onClick={() => setActiveTab("raw")}
+                className={`px-4 py-2 font-medium transition-colors ${
+                  activeTab === "raw"
+                    ? "text-blue-600 border-b-2 border-blue-600"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Raw HTML
+              </button>
             </div>
             {activeTab === "html" ? (
               <textarea
