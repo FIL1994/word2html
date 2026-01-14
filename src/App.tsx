@@ -22,6 +22,9 @@ function App() {
   const [replaceNonAscii, setReplaceNonAscii] = useState(() =>
     getInitialValue("replaceNonAscii", true),
   );
+  const [removeEmptyLinks, setRemoveEmptyLinks] = useState(() =>
+    getInitialValue("removeEmptyLinks", true),
+  );
 
   // Sync checkbox state to URL (only save if false to keep URL clean)
   useEffect(() => {
@@ -40,12 +43,18 @@ function App() {
       params.delete("replaceNonAscii");
     }
 
+    if (removeEmptyLinks === false) {
+      params.set("removeEmptyLinks", "false");
+    } else {
+      params.delete("removeEmptyLinks");
+    }
+
     const queryString = params.toString();
     const newUrl = queryString
       ? `${window.location.pathname}?${queryString}`
       : window.location.pathname;
     window.history.replaceState({}, "", newUrl);
-  }, [removeLineBreaks, replaceNonAscii]);
+  }, [removeLineBreaks, replaceNonAscii, removeEmptyLinks]);
 
   const cleanWordHtml = (html: string) => {
     const parser = new DOMParser();
@@ -98,8 +107,15 @@ function App() {
         ];
 
         if (semanticTags.includes(tagName)) {
-          if (tagName === "a" && element.hasAttribute("href")) {
-            return `<${tagName} href="${element.getAttribute("href")}">${children}</${tagName}>`;
+          if (tagName === "a") {
+            const href = element.getAttribute("href");
+            if (removeEmptyLinks && (!href || href.trim() === "")) {
+              return children;
+            }
+            if (href) {
+              return `<${tagName} href="${href}">${children}</${tagName}>`;
+            }
+            return children;
           }
           if (tagName === "br" || tagName === "hr") {
             if (tagName === "br" && removeLineBreaks) {
@@ -127,7 +143,7 @@ function App() {
       .trim();
 
     if (replaceNonAscii) {
-      cleaned = cleaned.replace(/[^\x00-\x7F]/g, (char) => {
+      cleaned = cleaned.replace(/[^\x20-\x7E]/g, (char) => {
         return `&#${char.charCodeAt(0)};`;
       });
     }
@@ -226,6 +242,15 @@ function App() {
                     className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
                   />
                   Replace non-ASCII with HTML entities
+                </label>
+                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={removeEmptyLinks}
+                    onChange={(e) => setRemoveEmptyLinks(e.target.checked)}
+                    className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                  />
+                  Remove empty links
                 </label>
               </div>
               <button
