@@ -1,15 +1,20 @@
-import { useState, useRef, useEffect } from "react";
-import { Copy, Check, Bold, Italic, List } from "lucide-react";
-// import { prettyPrintHtml } from "./prettyPrintHtml";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { FileText, Code2 } from "lucide-react";
+import {
+  Header,
+  FeatureList,
+  SectionHeader,
+  InputEditor,
+  OutputViewer,
+  type InputEditorRef,
+} from "./components";
 
 function App() {
-  const editorRef = useRef<HTMLDivElement>(null);
+  const inputEditorRef = useRef<InputEditorRef>(null);
   const [rawHtml, setRawHtml] = useState("");
   const [cleanHtml, setCleanHtml] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState<"html" | "preview" | "raw">("html");
+  const [isAnimating, setIsAnimating] = useState(false);
 
-  // Initialize from URL params, default to true
   const getInitialValue = (param: string, defaultValue: boolean) => {
     const params = new URLSearchParams(window.location.search);
     const value = params.get(param);
@@ -23,23 +28,18 @@ function App() {
     getInitialValue("replaceNonAscii", true),
   );
 
-  // Sync checkbox state to URL (only save if false to keep URL clean)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-
-    // Only add to URL if false (deviation from default)
     if (removeLineBreaks === false) {
       params.set("removeLineBreaks", "false");
     } else {
       params.delete("removeLineBreaks");
     }
-
     if (replaceNonAscii === false) {
       params.set("replaceNonAscii", "false");
     } else {
       params.delete("replaceNonAscii");
     }
-
     const queryString = params.toString();
     const newUrl = queryString
       ? `${window.location.pathname}?${queryString}`
@@ -47,297 +47,152 @@ function App() {
     window.history.replaceState({}, "", newUrl);
   }, [removeLineBreaks, replaceNonAscii]);
 
-  const cleanWordHtml = (html: string) => {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, "text/html");
-    setRawHtml(html);
+  const cleanWordHtml = useCallback(
+    (html: string) => {
+      setIsAnimating(true);
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, "text/html");
+      setRawHtml(html);
 
-    const processNode = (node: Node): string => {
-      if (node.nodeType === Node.TEXT_NODE) {
-        return node.textContent || "";
-      }
-
-      if (node.nodeType === Node.ELEMENT_NODE) {
-        const element = node as HTMLElement;
-        let tagName = element.tagName.toLowerCase();
-        const children = Array.from(element.childNodes)
-          .map((child) => processNode(child))
-          .join("");
-
-        if (tagName === "b") tagName = "strong";
-        if (tagName === "i") tagName = "em";
-
-        const semanticTags = [
-          "p",
-          "h1",
-          "h2",
-          "h3",
-          "h4",
-          "h5",
-          "h6",
-          "ul",
-          "ol",
-          "li",
-          "strong",
-          "em",
-          "u",
-          "a",
-          "blockquote",
-          "pre",
-          "code",
-          "br",
-          "hr",
-          "table",
-          "thead",
-          "tbody",
-          "tr",
-          "td",
-          "th",
-          "div",
-          "span",
-        ];
-
-        if (semanticTags.includes(tagName)) {
-          if (tagName === "a" && element.hasAttribute("href")) {
-            return `<${tagName} href="${element.getAttribute("href")}">${children}</${tagName}>`;
-          }
-          if (tagName === "br" || tagName === "hr") {
-            if (tagName === "br" && removeLineBreaks) {
-              return " ";
-            }
-            return `<${tagName}>`;
-          }
-          if (tagName === "div" || tagName === "span") {
-            return children;
-          }
-          return `<${tagName}>${children}</${tagName}>`;
+      const processNode = (node: Node): string => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return node.textContent || "";
         }
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          const element = node as HTMLElement;
+          let tagName = element.tagName.toLowerCase();
+          const children = Array.from(element.childNodes)
+            .map((child) => processNode(child))
+            .join("");
 
-        return children;
+          if (tagName === "b") tagName = "strong";
+          if (tagName === "i") tagName = "em";
+
+          const semanticTags = [
+            "p",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6",
+            "ul",
+            "ol",
+            "li",
+            "strong",
+            "em",
+            "u",
+            "a",
+            "blockquote",
+            "pre",
+            "code",
+            "br",
+            "hr",
+            "table",
+            "thead",
+            "tbody",
+            "tr",
+            "td",
+            "th",
+            "div",
+            "span",
+          ];
+
+          if (semanticTags.includes(tagName)) {
+            if (tagName === "a" && element.hasAttribute("href")) {
+              return `<${tagName} href="${element.getAttribute("href")}">${children}</${tagName}>`;
+            }
+            if (tagName === "br" || tagName === "hr") {
+              if (tagName === "br" && removeLineBreaks) {
+                return " ";
+              }
+              return `<${tagName}>`;
+            }
+            if (tagName === "div" || tagName === "span") {
+              return children;
+            }
+            return `<${tagName}>${children}</${tagName}>`;
+          }
+          return children;
+        }
+        return "";
+      };
+
+      let cleaned = processNode(doc.body);
+      cleaned = cleaned
+        .replace(/\n\s*\n/g, "\n")
+        .replace(/>\s+</g, ">\n<")
+        .trim();
+
+      if (replaceNonAscii) {
+        cleaned = cleaned.replace(/[\u007F-\uFFFF]/gu, (char) => {
+          return `&#${char.charCodeAt(0)};`;
+        });
       }
 
-      return "";
-    };
+      setTimeout(() => setIsAnimating(false), 300);
+      return cleaned;
+    },
+    [removeLineBreaks, replaceNonAscii],
+  );
 
-    let cleaned = processNode(doc.body);
+  const handleConvert = useCallback(() => {
+    const html = inputEditorRef.current?.getContent() ?? "";
+    const cleaned = cleanWordHtml(html);
+    setCleanHtml(cleaned);
+  }, [cleanWordHtml]);
 
-    cleaned = cleaned
-      .replace(/\n\s*\n/g, "\n")
-      .replace(/>\s+</g, ">\n<")
-      .trim();
-
-    if (replaceNonAscii) {
-      cleaned = cleaned.replace(/[^\x00-\x7F]/g, (char) => {
-        return `&#${char.charCodeAt(0)};`;
-      });
-    }
-
-    return cleaned;
-  };
-
-  const applyFormat = (command: string) => {
-    document.execCommand(command, false);
-    editorRef.current?.focus();
-  };
-
-  const handleConvert = async () => {
-    if (editorRef.current) {
-      const html = editorRef.current.innerHTML;
-      const cleaned = cleanWordHtml(html);
-      // const formatted = await prettyPrintHtml(cleaned);
-      setCleanHtml(cleaned);
-    }
-  };
-
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(cleanHtml);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handlePaste = () => {
-    // Trigger conversion after paste completes
-    requestAnimationFrame(() => {
-      handleConvert();
-    });
-  };
+  const handleClear = useCallback(() => {
+    inputEditorRef.current?.clearContent();
+    setRawHtml("");
+    setCleanHtml("");
+  }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-slate-800 mb-2">Word to HTML</h1>
-          <p className="text-slate-600">Type or paste your content and get clean, semantic HTML</p>
-        </div>
+    <div className="min-h-screen bg-ink-50 text-ink-950 font-body">
+      <div
+        className="max-w-7xl mx-auto px-4 py-8 sm:px-6 sm:py-10 lg:py-16 flex flex-col"
+        style={{ minHeight: "calc(100vh - 6rem)" }}
+      >
+        <Header />
 
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-lg shadow-md p-6 flex flex-col h-[calc(100vh-16rem)]">
-            <div className="flex gap-2 mb-4">
-              <button
-                onClick={() => applyFormat("bold")}
-                className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-600 hover:text-slate-900"
-                title="Bold (Ctrl+B)"
-                aria-label="Bold"
-              >
-                <Bold size={20} />
-              </button>
-              <button
-                onClick={() => applyFormat("italic")}
-                className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-600 hover:text-slate-900"
-                title="Italic (Ctrl+I)"
-                aria-label="Italic"
-              >
-                <Italic size={20} />
-              </button>
-              <button
-                onClick={() => applyFormat("insertUnorderedList")}
-                className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-600 hover:text-slate-900"
-                title="Bullet List"
-                aria-label="Bullet List"
-              >
-                <List size={20} />
-              </button>
-            </div>
-            <div
-              ref={editorRef}
-              contentEditable
-              suppressContentEditableWarning
-              onPaste={handlePaste}
-              className="flex-1 p-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent focus-visible:outline-none overflow-auto text-base leading-relaxed mb-4"
-              role="textbox"
-              aria-label="Content editor"
+        <div className="grid lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-12 items-stretch flex-1 min-h-0">
+          <section
+            className="animate-slide-up flex flex-col min-h-[24rem] sm:min-h-0 max-h-[calc(100vh-12rem)] sm:max-h-[calc(100vh-16rem)] lg:max-h-[calc(100vh-18rem)]"
+            style={{ animationDelay: "0.1s" }}
+          >
+            <SectionHeader
+              icon={FileText}
+              iconBgColor="bg-ink-950"
+              title="Input"
+              subtitle="Paste or type your content"
             />
-            <div className="sticky bottom-0 bg-white pt-4 border-t border-slate-200 -mx-6 px-6 -mb-6 pb-6">
-              <div className="space-y-2 mb-4">
-                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={removeLineBreaks}
-                    onChange={(e) => setRemoveLineBreaks(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                  />
-                  Remove line breaks (br tags)
-                </label>
-                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={replaceNonAscii}
-                    onChange={(e) => setReplaceNonAscii(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                  />
-                  Replace non-ASCII with HTML entities
-                </label>
-              </div>
-              <button
-                onClick={handleConvert}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
-              >
-                Convert
-              </button>
-            </div>
-          </div>
+            <InputEditor
+              ref={inputEditorRef}
+              onConvert={handleConvert}
+              onClear={handleClear}
+              removeLineBreaks={removeLineBreaks}
+              onRemoveLineBreaksChange={setRemoveLineBreaks}
+              replaceNonAscii={replaceNonAscii}
+              onReplaceNonAsciiChange={setReplaceNonAscii}
+            />
+          </section>
 
-          <div className="bg-white rounded-lg shadow-md p-6 flex flex-col h-[calc(100vh-16rem)]">
-            <div className="flex gap-2 mb-4 border-b border-slate-200">
-              <button
-                onClick={() => setActiveTab("html")}
-                className={`px-4 py-2 font-medium transition-colors ${
-                  activeTab === "html"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                HTML
-              </button>
-              <button
-                onClick={() => setActiveTab("preview")}
-                className={`px-4 py-2 font-medium transition-colors ${
-                  activeTab === "preview"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Preview
-              </button>
-              <button
-                onClick={() => setActiveTab("raw")}
-                className={`px-4 py-2 font-medium transition-colors ${
-                  activeTab === "raw"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Raw HTML
-              </button>
-            </div>
-            {activeTab === "html" ? (
-              <textarea
-                value={cleanHtml}
-                readOnly
-                placeholder="Clean HTML will appear here..."
-                className="flex-1 p-4 border border-slate-300 rounded-lg bg-slate-50 resize-none font-mono text-sm mb-4 overflow-auto"
-                spellCheck={false}
-                aria-label="HTML Output"
-              />
-            ) : activeTab === "preview" ? (
-              <div
-                dangerouslySetInnerHTML={{ __html: cleanHtml }}
-                className="flex-1 p-4 border border-slate-300 rounded-lg bg-white overflow-auto text-base leading-relaxed mb-4"
-                aria-label="HTML Preview"
-              />
-            ) : (
-              <textarea
-                value={rawHtml}
-                readOnly
-                placeholder="Raw HTML will appear here..."
-                className="flex-1 p-4 border border-slate-300 rounded-lg bg-slate-50 resize-none font-mono text-sm mb-4 overflow-auto"
-                spellCheck={false}
-                aria-label="Raw HTML Output"
-              />
-            )}
-            <div className="sticky bottom-0 bg-white pt-4 border-t border-slate-200 -mx-6 px-6 -mb-6 pb-6">
-              {cleanHtml && (
-                <button
-                  onClick={handleCopy}
-                  className="flex items-center justify-center gap-2 w-full bg-slate-600 hover:bg-slate-700 text-white px-4 py-3 rounded-lg font-medium transition-colors"
-                >
-                  {copied ? (
-                    <>
-                      <Check size={18} />
-                      Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={18} />
-                      Copy HTML
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-          </div>
+          <section
+            className="animate-slide-up flex flex-col min-h-[26rem] sm:min-h-[30rem] md:min-h-[34rem] max-h-[calc(100vh-12rem)] sm:max-h-[calc(100vh-16rem)] lg:max-h-[calc(100vh-18rem)]"
+            style={{ animationDelay: "0.2s" }}
+          >
+            <SectionHeader
+              icon={Code2}
+              iconBgColor="bg-coral-500"
+              title="Output"
+              subtitle="Your purified HTML"
+            />
+            <OutputViewer cleanHtml={cleanHtml} rawHtml={rawHtml} isAnimating={isAnimating} />
+          </section>
         </div>
 
-        <div className="mt-8 bg-white rounded-lg shadow-md p-6">
-          <h3 className="text-lg font-semibold text-slate-700 mb-3">What gets preserved:</h3>
-          <div className="grid md:grid-cols-2 gap-4 text-sm text-slate-600">
-            <ul className="space-y-1">
-              <li>• Headings (h1-h6)</li>
-              <li>• Paragraphs (p)</li>
-              <li>• Lists (ul, ol, li)</li>
-              <li>• Text formatting (strong, em, b, i, u)</li>
-            </ul>
-            <ul className="space-y-1">
-              <li>• Links (a with href)</li>
-              <li>• Tables (table, tr, td, th)</li>
-              <li>• Quotes (blockquote)</li>
-              <li>• Code blocks (pre, code)</li>
-            </ul>
-          </div>
-          <p className="mt-4 text-sm text-slate-500">
-            All CSS styles, classes, IDs, and non-semantic wrapper tags are removed.
-          </p>
-        </div>
+        <FeatureList />
       </div>
     </div>
   );
