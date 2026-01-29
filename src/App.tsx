@@ -151,14 +151,14 @@ function App() {
   return (
     <div className="min-h-screen bg-ink-50 text-ink-950 font-body">
       <div
-        className="max-w-7xl mx-auto px-6 py-12 lg:py-16 flex flex-col"
+        className="max-w-7xl mx-auto px-4 py-8 sm:px-6 sm:py-10 lg:py-16 flex flex-col"
         style={{ minHeight: "calc(100vh - 6rem)" }}
       >
         <Header />
 
-        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-stretch flex-1 min-h-0">
+        <div className="grid lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-12 items-stretch flex-1 min-h-0">
           <section
-            className="animate-slide-up flex flex-col min-h-0 max-h-[calc(100vh-18rem)]"
+            className="animate-slide-up flex flex-col min-h-[24rem] sm:min-h-0 max-h-[calc(100vh-12rem)] sm:max-h-[calc(100vh-16rem)] lg:max-h-[calc(100vh-18rem)]"
             style={{ animationDelay: "0.1s" }}
           >
             <SectionHeader
@@ -179,7 +179,7 @@ function App() {
           </section>
 
           <section
-            className="animate-slide-up flex flex-col min-h-0 max-h-[calc(100vh-18rem)]"
+            className="animate-slide-up flex flex-col min-h-[26rem] sm:min-h-[30rem] md:min-h-[34rem] max-h-[calc(100vh-12rem)] sm:max-h-[calc(100vh-16rem)] lg:max-h-[calc(100vh-18rem)]"
             style={{ animationDelay: "0.2s" }}
           >
             <SectionHeader

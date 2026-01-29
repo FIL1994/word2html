@@ -82,7 +82,7 @@ export const InputEditor = forwardRef<InputEditorRef, InputEditorProps>(function
         suppressContentEditableWarning
         onPaste={handlePaste}
         onInput={handleInput}
-        className="flex-1 min-h-0 overflow-auto p-6 outline-none text-ink-800 leading-relaxed scrollbar-thin scrollbar-thumb-ink-300 scrollbar-track-transparent hover:scrollbar-thumb-ink-400 empty:before:content-[attr(data-placeholder)] empty:before:text-ink-400"
+        className="flex-1 min-h-0 overflow-auto p-4 sm:p-6 outline-none text-ink-800 leading-relaxed scrollbar-thin scrollbar-thumb-ink-300 scrollbar-track-transparent hover:scrollbar-thumb-ink-400 empty:before:content-[attr(data-placeholder)] empty:before:text-ink-400"
         data-placeholder="Paste Word content here..."
         role="textbox"
         aria-label="Content editor"

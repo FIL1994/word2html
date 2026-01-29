@@ -58,7 +58,7 @@ export function OutputViewer({ cleanHtml, rawHtml, isAnimating }: OutputViewerPr
             value={cleanHtml}
             readOnly
             placeholder="Clean HTML will appear here..."
-            className="w-full h-full overflow-auto p-6 bg-ink-900 resize-none font-mono text-sm text-ink-200 outline-none placeholder:text-ink-500 scrollbar-thin scrollbar-thumb-ink-600 scrollbar-track-transparent hover:scrollbar-thumb-ink-500"
+            className="w-full h-full overflow-auto p-4 sm:p-6 bg-ink-900 resize-none font-mono text-sm text-ink-200 outline-none placeholder:text-ink-500 scrollbar-thin scrollbar-thumb-ink-600 scrollbar-track-transparent hover:scrollbar-thumb-ink-500"
             spellCheck={false}
             aria-label="HTML Output"
           />
@@ -69,7 +69,7 @@ export function OutputViewer({ cleanHtml, rawHtml, isAnimating }: OutputViewerPr
             dangerouslySetInnerHTML={{
               __html: cleanHtml || '<p class="text-ink-400 italic">Preview will appear here...</p>',
             }}
-            className="h-full overflow-auto p-6 bg-white text-ink-800 prose prose-ink max-w-none scrollbar-thin scrollbar-thumb-ink-300 scrollbar-track-transparent hover:scrollbar-thumb-ink-400"
+            className="h-full overflow-auto p-4 sm:p-6 bg-white text-ink-800 prose prose-ink max-w-none scrollbar-thin scrollbar-thumb-ink-300 scrollbar-track-transparent hover:scrollbar-thumb-ink-400"
             aria-label="HTML Preview"
           />
         )}
@@ -79,7 +79,7 @@ export function OutputViewer({ cleanHtml, rawHtml, isAnimating }: OutputViewerPr
             value={rawHtml}
             readOnly
             placeholder="Raw HTML will appear here..."
-            className="w-full h-full overflow-auto p-6 bg-ink-800 resize-none font-mono text-sm text-ink-300 outline-none placeholder:text-ink-500 scrollbar-thin scrollbar-thumb-ink-600 scrollbar-track-transparent hover:scrollbar-thumb-ink-500"
+            className="w-full h-full overflow-auto p-4 sm:p-6 bg-ink-800 resize-none font-mono text-sm text-ink-300 outline-none placeholder:text-ink-500 scrollbar-thin scrollbar-thumb-ink-600 scrollbar-track-transparent hover:scrollbar-thumb-ink-500"
             spellCheck={false}
             aria-label="Raw HTML Output"
           />
